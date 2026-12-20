@@ -89,7 +89,9 @@ export class Browser {
     const b = new Browser();
     await sweep(profileRoot);
     b.dir = await mkdtemp(join(profileRoot, `traceless-${process.pid}-`));
-    const args = [...FLAGS, `--user-data-dir=${b.dir}`, ...(headless ? ['--headless=new'] : []), 'about:blank'];
+    // The control keeps Chrome's disk cache on, as a normal profile would.
+    const flags = persistent ? FLAGS.filter((f) => !f.startsWith('--disk-cache-size')) : FLAGS;
+    const args = [...flags, `--user-data-dir=${b.dir}`, ...(headless ? ['--headless=new'] : []), 'about:blank'];
     b.proc = spawn(bin, args, { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
     b.exited = new Promise((r) => { b.proc.once('exit', r); b.proc.once('error', r); });
     b.cdp = new Pipe(b.proc);

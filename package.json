@@ -4,11 +4,16 @@
   "description": "Open-source browser agent with testable zero data retention",
   "type": "module",
   "license": "Apache-2.0",
-  "bin": { "traceless": "src/cli.mjs" },
-  "engines": { "node": ">=22" },
+  "bin": {
+    "traceless": "src/cli.mjs",
+    "traceless-audit": "src/audit.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "test": "node --test test/*.test.mjs",
-    "audit": "node bench/audit.mjs",
+    "audit": "node src/audit.mjs",
     "bench": "node bench/bench.mjs"
   }
 }

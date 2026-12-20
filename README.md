@@ -24,14 +24,35 @@ Nothing, by design:
 - Password, card and one-time-code fields are never read or filled.
 - The model is unloaded on exit, which drops its cache of page text.
 
-`npm run audit` checks this. It plants random strings in the page, URL, cookies, local storage, IndexedDB and a text field, runs the model on them, then searches the Chrome profile (before deletion), temp folders, Ollama logs and Chrome's own folders. A control run with a normal profile must leak, or the audit fails.
+## The leak test
 
-Latest result, macOS: the control leaked the URL, local storage, IndexedDB and typed text. traceless leaked nothing.
+`npm run audit` plants random strings in a session, runs the model on them, then searches the Chrome profile (before it is deleted), temp folders, Ollama logs and Chrome's own folders. The same session in a normal Chrome profile is the control. If the control does not leak all six, the test fails, because it would prove nothing.
 
-What the audit cannot show:
+Latest result, macOS:
 
-- The control did not leak the cookie or page-text strings, so the audit says nothing about those two.
+| Planted in | Normal profile | traceless |
+|---|---|---|
+| page address | found on disk | not found |
+| page text | found on disk | not found |
+| cookie | found on disk | not found |
+| local storage | found on disk | not found |
+| IndexedDB | found on disk | not found |
+| typed text | found on disk | not found |
+
+### Test another agent
+
+It works on any agent you can start from a command. `{url}` and `{goal}` are filled in for you:
+
+```bash
+node src/audit.mjs --scan ~/.my-agent -- my-agent --url {url} {goal}
+```
+
+The answer is `CLEAN`, `LEAK` with the files, or `INCOMPLETE` if the agent did not get far enough to test everything. Use `--scan` for the folder where the agent keeps its data. Folders that were searched are listed, and nothing outside them is covered. Quit the agent's browser before the command ends, since some data is only written on exit.
+
+### What it cannot show
+
 - It looks for plain text. Compressed or encrypted copies would be missed.
+- For other agents, files deleted before the command ends are not seen.
 - It does not inspect swap. The operating system can page memory to disk.
 - Websites you visit, and any remote model server you allow, keep whatever they keep.
 
